@@ -4,9 +4,11 @@ A web-based honours project prototype exploring how independent retailers and sm
 
 ## Live demonstration
 
-**[Open the live Azure application](https://lastmiletrackingsystem20260810080918-d3aeafhfgrbrc5a6.southafricanorth-01.azurewebsites.net/Tracking/Track?number=LMD-20261221-023)**
+**[Visit the live application](https://lastmiletrackingsystem20260810080918-d3aeafhfgrbrc5a6.southafricanorth-01.azurewebsites.net/)**
 
-The link opens a demonstration tracking record. Availability and tracking data depend on the live Azure deployment and its current database state. Please treat the demonstration record as sample data, not a real customer shipment.
+The link opens the application's Azure-hosted homepage. The application is deployed separately from this source-code repository.
+
+[Open a sample tracking page](https://lastmiletrackingsystem20260810080918-d3aeafhfgrbrc5a6.southafricanorth-01.azurewebsites.net/Tracking/Track?number=LMD-20261221-023) (availability depends on the live deployment and sample tracking data).
 
 ## Project overview
 
