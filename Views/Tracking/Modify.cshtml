@@ -1,0 +1,68 @@
+﻿@model LastMileTrackingSystem.Models.Entities.Delivery
+@{
+    ViewData["Title"] = $"Modify Delivery - {ViewBag.TrackingNumber}";
+}
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-edit"></i> Modify Delivery
+    </div>
+    <p><strong>Tracking Number:</strong> @ViewBag.TrackingNumber</p>
+    <p><strong>Current Status:</strong> @ViewBag.Status</p>
+    <p><strong>⚠️ Changes allowed until:</strong> @ViewBag.CutoffTime (2 hours before delivery)</p>
+</div>
+
+<form method="post" action="/Tracking/Modify">
+    <input type="hidden" name="trackingNumber" value="@ViewBag.TrackingNumber" />
+
+    <div class="card">
+        <div class="card-title">Delivery Address</div>
+        <div class="form-group">
+            <label class="form-label">Street</label>
+            <input type="text" name="dropOffStreet" class="form-control" value="@Model.DropOffStreet" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">Suburb</label>
+            <input type="text" name="dropOffSuburb" class="form-control" value="@Model.DropOffSurburb" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">City</label>
+            <input type="text" name="dropOffCity" class="form-control" value="@Model.DropOffCity" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">Postal Code</label>
+            <input type="text" name="dropOffPostalCode" class="form-control" value="@Model.DropOffPostalCode" />
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Contact & Schedule</div>
+        <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="recipientPhone" class="form-control" value="@Model.RecipientPhone" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">Delivery Date</label>
+            <input type="date" name="requestedDate" class="form-control" value="@(Model.RequestedDate?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="form-group">
+            <label class="form-label">Time Slot</label>
+            <select name="requestedWindow" class="form-control">
+                <option value="">-- Select Time Slot --</option>
+                <option value="09:00-12:00" selected="@(Model.RequestedWindow == "09:00-12:00")">09:00 - 12:00</option>
+                <option value="12:00-15:00" selected="@(Model.RequestedWindow == "12:00-15:00")">12:00 - 15:00</option>
+                <option value="15:00-18:00" selected="@(Model.RequestedWindow == "15:00-18:00")">15:00 - 18:00</option>
+                <option value="18:00-21:00" selected="@(Model.RequestedWindow == "18:00-21:00")">18:00 - 21:00</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Special Instructions</label>
+            <textarea name="specialInstructions" class="form-control" rows="3">@Model.SpecialInstructions</textarea>
+        </div>
+    </div>
+
+    <div class="button-group" style="display: flex; gap: 12px; margin-top: 20px;">
+        <a href="/Tracking/Track?number=@ViewBag.TrackingNumber" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Apply Changes</button>
+    </div>
+</form>

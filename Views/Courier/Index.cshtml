@@ -1,0 +1,386 @@
+﻿@model IEnumerable<LastMileTrackingSystem.Models.Entities.Delivery>
+@{
+    ViewData["Title"] = "Courier Dashboard";
+}
+
+<div class="card" style="background: var(--teal); color: white;">
+    <div class="card-title" style="color: white; margin-bottom: 4px;">Welcome, @ViewBag.CourierName</div>
+    <p style="opacity: 0.9; font-size: 0.85rem;">Your assigned deliveries</p>
+</div>
+
+<!-- Location Sharing Status Card (visible when sharing) -->
+<div id="locationStatusCard" class="card" style="display: none; background: #E0F2FE; border-color: var(--teal);">
+    <div class="card-title" style="margin-bottom: 8px;">
+        <i class="fas fa-map-marker-alt" style="color: var(--teal);"></i> Location Sharing Active
+    </div>
+    <p style="font-size: 0.8rem; margin-bottom: 8px;">Your live location is being shared with customers for active deliveries.</p>
+    <div style="font-size: 0.7rem; color: var(--grey-text);">
+        Last update: <span id="lastUpdateTime">--:--:--</span>
+    </div>
+    <button id="stopSharingBtn" class="btn btn-secondary" style="margin-top: 12px; width: auto; padding: 6px 12px;">
+        <i class="fas fa-stop"></i> Stop Sharing
+    </button>
+</div>
+
+<!-- Persistent toast for location sharing start (stays 10 seconds) -->
+<div id="sharingToast" style="position: fixed; bottom: 80px; left: 20px; right: 20px; background: #0F766E; color: white; padding: 12px; border-radius: 12px; text-align: center; z-index: 1000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+    <i class="fas fa-share-alt"></i> You are now sharing your location. Customers can track you in real time.
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-list"></i> My Deliveries
+    </div>
+    <div id="deliveriesList">
+        @if (Model != null && Model.Any())
+        {
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                @foreach (var delivery in Model)
+                {
+                    // Calculate distance and recommended start time (if courier location exists)
+                    string recommendedStart = "Not available";
+                    string distanceText = "";
+                    if (delivery.AssignedCourier != null && delivery.AssignedCourier.CurrentLatitude.HasValue && delivery.AssignedCourier.CurrentLongitude.HasValue
+                        && delivery.DropOffLatitude.HasValue && delivery.DropOffLongitude.HasValue)
+                    {
+                        var distance = CalculateDistance(
+                            (double)delivery.AssignedCourier.CurrentLatitude.Value,
+                            (double)delivery.AssignedCourier.CurrentLongitude.Value,
+                            (double)delivery.DropOffLatitude.Value,
+                            (double)delivery.DropOffLongitude.Value
+                        );
+                        distanceText = $"{distance:F1} km";
+                        var travelMinutes = (distance / 30.0) * 60;
+                        var windowParts = delivery.RequestedWindow?.Split('-');
+                        if (windowParts != null && windowParts.Length == 2)
+                        {
+                            var endTime = DateTime.Parse(windowParts[1].Trim());
+                            var latestDeparture = endTime.AddMinutes(-travelMinutes);
+                            recommendedStart = latestDeparture.ToString("hh:mm tt");
+                        }
+                    }
+                    <div class="delivery-card" data-delivery-id="@delivery.DeliveryId" data-tracking-number="@delivery.TrackingNumber" data-status="@delivery.JourneyStatus">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <strong>@delivery.TrackingNumber</strong>
+                                <span class="status-badge status-@delivery.JourneyStatus" style="margin-left: 8px;">@delivery.JourneyStatus</span>
+                            </div>
+                            <div style="font-size: 0.7rem; color: var(--grey-text);">@delivery.RequestedWindow</div>
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <div><strong>@delivery.RecipientNames</strong></div>
+                            <div style="font-size: 0.8rem; color: var(--grey-text);">@delivery.DropOffStreet, @delivery.DropOffCity</div>
+                            @if (!string.IsNullOrEmpty(distanceText))
+                            {
+                                <div style="font-size: 0.7rem; color: var(--grey-text);">Distance: @distanceText</div>
+                                <div style="font-size: 0.7rem; color: var(--teal);" title="Estimated latest departure to arrive within the requested time slot (based on average speed, traffic not included)">
+                                    <i class="fas fa-clock"></i> Recommended latest departure: @recommendedStart
+                                    <span style="font-size: 0.6rem; color: var(--grey-text);">(estimate, no traffic)</span>
+                                </div>
+                            }
+                        </div>
+                        <div style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            @if (delivery.JourneyStatus == "pending")
+                            {
+                                <button class="btn-status" data-action="picked_up" data-delivery-id="@delivery.DeliveryId" data-window="@delivery.RequestedWindow" style="background: var(--teal);">Mark Picked Up</button>
+                            }
+                            @if (delivery.JourneyStatus == "picked_up")
+                            {
+                                <button class="btn-status start-route-btn" data-action="on_route" data-delivery-id="@delivery.DeliveryId" data-window="@delivery.RequestedWindow" style="background: var(--teal);">Start Route</button>
+                            }
+                            @if (delivery.JourneyStatus == "on_route")
+                            {
+                                <button class="btn-status mark-delivered-btn" data-action="delivered" data-delivery-id="@delivery.DeliveryId" style="background: #10B981;">Mark Delivered</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state" style="text-align: center; padding: 40px 20px; color: var(--grey-text);">
+                <i class="fas fa-truck" style="font-size: 48px; margin-bottom: 12px; opacity: 0.5;"></i>
+                <p>No deliveries assigned yet.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-history"></i> Delivery History
+    </div>
+    <p style="color: var(--grey-text); margin-bottom: 12px;">View all your completed deliveries.</p>
+    <a href="/Delivery/Index" class="btn btn-secondary" style="text-align: center; text-decoration: none;">
+        <i class="fas fa-list"></i> View Delivery History
+    </a>
+</div>
+
+<style>
+    .delivery-card {
+        background: var(--grey-bg);
+        border-radius: 12px;
+        padding: 14px;
+        border: 1px solid var(--grey-border);
+    }
+    .btn-status {
+        padding: 6px 14px;
+        border: none;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: white;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+    .btn-status:hover {
+        opacity: 0.8;
+    }
+    .btn-status:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--grey-text);
+    }
+</style>
+
+@functions {
+    // Helper function to calculate Haversine distance in km
+    private double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return R * c;
+    }
+}
+
+@section Scripts {
+    <script>
+        let watchId = null;
+        let isSharingLocation = false;
+        let currentCourierId = @ViewBag.CourierId;
+
+        function hasActiveDeliveries() {
+            const activeCards = document.querySelectorAll('.delivery-card[data-status="on_route"]');
+            return activeCards.length > 0;
+        }
+
+        function showSharingToast() {
+            const toast = document.getElementById('sharingToast');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 10000);
+        }
+
+        function startLocationSharing() {
+            if (watchId) return false;
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser');
+                return false;
+            }
+            watchId = navigator.geolocation.watchPosition(sendLocation, handleLocationError, {
+                enableHighAccuracy: true,
+                maximumAge: 30000,
+                timeout: 10000
+            });
+            document.getElementById('locationStatusCard').style.display = 'block';
+            isSharingLocation = true;
+            showSharingToast();
+            return true;
+        }
+
+        function stopLocationSharing() {
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            document.getElementById('locationStatusCard').style.display = 'none';
+            isSharingLocation = false;
+        }
+
+        function sendLocation(position) {
+            if (!hasActiveDeliveries()) return;
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const now = new Date();
+            document.getElementById('lastUpdateTime').innerText = now.toLocaleTimeString();
+            fetch('/Courier/UpdateLocation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitude: lat, longitude: lng })
+            }).catch(err => console.error('Error sending location:', err));
+        }
+
+        function handleLocationError(error) {
+            let message = 'Location error: ';
+            if (error.code === 1) message += 'Please allow location access.';
+            else if (error.code === 2) message += 'Location unavailable.';
+            else if (error.code === 3) message += 'Request timed out.';
+            alert(message);
+        }
+
+        // Check geolocation permission before allowing Start Route
+        function checkGeolocationAndStart(button, action, deliveryId, requestedWindow) {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser. Cannot start route.');
+                return false;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function() {
+                    proceedWithStatusUpdate(button, action, deliveryId, requestedWindow);
+                },
+                function(error) {
+                    if (error.code === 1) {
+                        alert('Location permission is required to share your location with customers. Please enable location access and try again.');
+                    } else {
+                        alert('Unable to get your location. Please check your device settings.');
+                    }
+                    button.disabled = false;
+                    button.innerText = 'Start Route';
+                }
+            );
+            return true;
+        }
+
+        async function proceedWithStatusUpdate(button, action, deliveryId, requestedWindow) {
+            if (action === 'on_route' && requestedWindow) {
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+                const [startStr, endStr] = requestedWindow.split('-');
+                const startHour = parseInt(startStr.split(':')[0]);
+                const startMinute = parseInt(startStr.split(':')[1] || 0);
+                const endHour = parseInt(endStr.split(':')[0]);
+                const endMinute = parseInt(endStr.split(':')[1] || 0);
+                const currentTotal = currentHour * 60 + currentMinute;
+                const startTotal = startHour * 60 + startMinute;
+                const endTotal = endHour * 60 + endMinute;
+                if (currentTotal < startTotal || currentTotal > endTotal) {
+                    const userConfirmed = confirm(`This delivery is scheduled for ${requestedWindow}. Starting now may result in delivery outside the agreed window. Do you still want to start?`);
+                    if (!userConfirmed) {
+                        button.disabled = false;
+                        button.innerText = 'Start Route';
+                        return;
+                    }
+                }
+            }
+
+            try {
+                const response = await fetch('/Courier/UpdateStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deliveryId: parseInt(deliveryId), newStatus: action })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    if (action === 'on_route') startLocationSharing();
+                    if (action === 'delivered') stopLocationSharing();
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                    button.disabled = false;
+                    button.innerText = action === 'on_route' ? 'Start Route' : (action === 'delivered' ? 'Mark Delivered' : 'Update');
+                }
+            } catch (error) {
+                alert('An error occurred. Please try again.');
+                button.disabled = false;
+                button.innerText = action === 'on_route' ? 'Start Route' : (action === 'delivered' ? 'Mark Delivered' : 'Update');
+            }
+        }
+
+        document.querySelectorAll('.btn-status').forEach(button => {
+            button.addEventListener('click', async function(e) {
+                const deliveryId = this.dataset.deliveryId;
+                const action = this.dataset.action;
+                const originalText = this.innerText;
+                this.innerText = 'Updating...';
+                this.disabled = true;
+
+                if (action === 'on_route') {
+                    checkGeolocationAndStart(this, action, deliveryId, this.dataset.window);
+                    return;
+                }
+
+                if (action === 'delivered') {
+                    const userConfirmed = confirm('Are you sure you want to mark this delivery as delivered? This action cannot be undone.');
+                    if (!userConfirmed) {
+                        this.innerText = originalText;
+                        this.disabled = false;
+                        return;
+                    }
+                }
+
+                try {
+                    const response = await fetch('/Courier/UpdateStatus', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ deliveryId: parseInt(deliveryId), newStatus: action })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        if (action === 'on_route') startLocationSharing();
+                        if (action === 'delivered') stopLocationSharing();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                        this.innerText = originalText;
+                        this.disabled = false;
+                    }
+                } catch (error) {
+                    alert('An error occurred. Please try again.');
+                    this.innerText = originalText;
+                    this.disabled = false;
+                }
+            });
+        });
+
+        const stopBtn = document.getElementById('stopSharingBtn');
+        if (stopBtn) {
+            stopBtn.addEventListener('click', function() { stopLocationSharing(); });
+        }
+
+        // Keep session alive every 10 minutes
+        setInterval(function() { fetch('/Account/KeepAlive'); }, 10 * 60 * 1000);
+
+        // Resume location sharing after page refresh if there's an active delivery
+        window.addEventListener('load', function() {
+            if (hasActiveDeliveries()) {
+                setTimeout(function() {
+                    startLocationSharing();
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(function(pos) { sendLocation(pos); });
+                    }
+                }, 1000);
+            }
+        });
+
+        // NEW: Refresh dashboard when a new notification arrives
+        let previousCount = parseInt(document.getElementById('unreadBadge')?.innerText) || 0;
+
+        async function checkAndRefresh() {
+            try {
+                const response = await fetch('/Notification/GetUnreadCount');
+                const count = await response.json();
+
+                if (count > previousCount && previousCount > 0) {
+                    location.reload();
+                    return;
+                }
+
+                previousCount = count;
+            } catch (e) {
+                console.log('Notification check failed:', e);
+            }
+        }
+
+        setInterval(checkAndRefresh, 5000);
+    </script>
+}
