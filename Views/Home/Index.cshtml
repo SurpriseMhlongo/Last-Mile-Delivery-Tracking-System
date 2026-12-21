@@ -1,0 +1,54 @@
+﻿@{
+    ViewData["Title"] = "Track Your Delivery";
+}
+
+<div class="card" style="text-align: center;">
+    <div class="card-title">Track Your Package</div>
+    <p style="color: var(--grey-text); margin-bottom: 20px;">Enter your tracking number to see real-time delivery status</p>
+
+    @if (!string.IsNullOrEmpty(TempData["ErrorMessage"] as string))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <form method="get" action="/Tracking/Track">
+        <div class="form-group">
+            <input type="text" name="number" class="form-control"
+                   placeholder="Enter tracking number (e.g., LMD-20260326-001)"
+                   autofocus />
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search" style="margin-right: 8px;"></i>
+            Track Delivery
+        </button>
+    </form>
+</div>
+
+<div class="card" style="text-align: center;">
+    <div class="card-title">How It Works</div>
+    <div class="timeline">
+        <div class="timeline-step">
+            <div class="timeline-dot">1</div>
+            <div class="timeline-label">Enter Number</div>
+        </div>
+        <div class="timeline-step">
+            <div class="timeline-dot">2</div>
+            <div class="timeline-label">See Live Map</div>
+        </div>
+        <div class="timeline-step">
+            <div class="timeline-dot">3</div>
+            <div class="timeline-label">Watch Delivery</div>
+        </div>
+        <div class="timeline-step">
+            <div class="timeline-dot">4</div>
+            <div class="timeline-label">Get Updates</div>
+        </div>
+    </div>
+    <p style="color: var(--grey-text); margin-top: 16px;">
+        <i class="fas fa-sync-alt" style="margin-right: 4px;"></i>
+        Live updates every 30 seconds
+    </p>
+</div>

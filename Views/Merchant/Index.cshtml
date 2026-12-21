@@ -1,0 +1,98 @@
+﻿@model IEnumerable<LastMileTrackingSystem.Models.Entities.Delivery>
+@{
+    ViewData["Title"] = "Merchant Dashboard";
+}
+
+<div class="card" style="background: var(--teal); color: white;">
+    <div style="padding: 4px 0;">
+        <div class="card-title" style="color: white; margin-bottom: 4px;">Welcome, @ViewBag.UserName</div>
+        <p style="opacity: 0.9; font-size: 0.85rem;">Manage your deliveries</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: var(--teal);">@ViewBag.ActiveCount</div>
+        <div style="font-size: 0.75rem; color: var(--grey-text);">Active Deliveries</div>
+    </div>
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: var(--teal);">@ViewBag.TodayCount</div>
+        <div style="font-size: 0.75rem; color: var(--grey-text);">Today's Orders</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div style="display: flex; gap: 12px; flex-direction: column;">
+        <a href="/Merchant/Create" class="btn btn-primary" style="text-align: center; text-decoration: none;">
+            <i class="fas fa-plus"></i> Create New Delivery
+        </a>
+        <a href="/Delivery/Index" class="btn btn-secondary" style="text-align: center; text-decoration: none;">
+            <i class="fas fa-list"></i> View All Deliveries
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">Recent Deliveries</div>
+    @if (Model != null && Model.Any())
+    {
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            @foreach (var delivery in Model.Take(5))
+            {
+                <div style="border-bottom: 1px solid var(--grey-border); padding-bottom: 10px;">
+                    <div><strong>@delivery.TrackingNumber</strong></div>
+                    <div style="font-size: 0.75rem; color: var(--grey-text);">@delivery.RecipientNames</div>
+                    <div style="font-size: 0.7rem; color: var(--grey-text);">@delivery.DropOffStreet, @delivery.DropOffCity</div>
+                    <div style="margin-top: 5px;">
+                        <div class="status-badge status-@delivery.JourneyStatus" style="display: inline-block;">@delivery.JourneyStatus</div>
+                        <a href="/Tracking/Track?number=@delivery.TrackingNumber" class="btn-sm" style="margin-top: 5px; display: inline-block; margin-left: 10px;">Track</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p style="color: var(--grey-text);">No deliveries yet. Create your first delivery!</p>
+    }
+</div>
+
+<style>
+    .btn-sm {
+        background: var(--grey-bg);
+        padding: 4px 10px;
+        font-size: 0.7rem;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #1F2937;
+    }
+    .btn-sm:hover {
+        background: var(--grey-border);
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // NEW: Refresh dashboard when a new notification arrives
+        let previousCount = parseInt(document.getElementById('unreadBadge')?.innerText) || 0;
+
+        async function checkAndRefresh() {
+            try {
+                const response = await fetch('/Notification/GetUnreadCount');
+                const count = await response.json();
+
+                if (count > previousCount && previousCount > 0) {
+                    location.reload();
+                    return;
+                }
+
+                previousCount = count;
+            } catch (e) {
+                console.log('Notification check failed:', e);
+            }
+        }
+
+        setInterval(checkAndRefresh, 5000);
+    </script>
+}

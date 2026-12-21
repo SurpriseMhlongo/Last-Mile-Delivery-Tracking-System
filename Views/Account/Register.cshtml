@@ -1,0 +1,132 @@
+﻿@{
+    ViewData["Title"] = "Register";
+}
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-user-plus" style="margin-right: 8px;"></i>
+        Create Account
+    </div>
+
+    @if (!string.IsNullOrEmpty(ViewData["SuccessMessage"] as string))
+    {
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle" style="margin-right: 8px;"></i>
+            @ViewData["SuccessMessage"]
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ViewData["ErrorMessage"] as string))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle" style="margin-right: 8px;"></i>
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    <form method="post" action="/Account/Register">
+        <div class="form-group">
+            <label class="form-label">1. Select Account Type</label>
+            <select name="role" id="role" class="form-control" required>
+                <option value="">-- Select Role --</option>
+                <option value="Customer">Customer</option>
+                <option value="Merchant">Merchant</option>
+                <option value="Courier">Courier</option>
+            </select>
+        </div>
+
+        <!-- Common Fields (All Roles) -->
+        <div id="commonFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">First Name</label>
+                <input type="text" name="firstName" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Last Name</label>
+                <input type="text" name="lastName" class="form-control" />
+            </div>
+        </div>
+
+        <!-- Customer Fields -->
+        <div id="customerFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control" placeholder="customer@example.com" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="tel" name="phone" class="form-control" placeholder="0831234567" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Delivery Street</label>
+                <input type="text" name="deliveryStreet" class="form-control" placeholder="123 Main Street" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Delivery Suburb</label>
+                <input type="text" name="deliverySuburb" class="form-control" placeholder="CBD" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Delivery City</label>
+                <input type="text" name="deliveryCity" class="form-control" placeholder="Johannesburg" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Delivery Postal Code</label>
+                <input type="text" name="deliveryPostalCode" class="form-control" placeholder="2001" />
+            </div>
+        </div>
+
+        <!-- Merchant Fields -->
+        <div id="merchantFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control" placeholder="merchant@business.co.za" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="tel" name="phone" class="form-control" placeholder="0111234567" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Business Name</label>
+                <input type="text" name="businessName" class="form-control" placeholder="Your Business Name" />
+            </div>
+        </div>
+
+        <!-- Courier Fields -->
+        <div id="courierFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="tel" name="phone" class="form-control" placeholder="0821234567" />
+            </div>
+        </div>
+
+        <!-- Password Fields (All Roles) -->
+        <div id="passwordFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input type="password" name="confirmPassword" class="form-control" />
+            </div>
+        </div>
+
+        <div id="submitButton" style="display: none;">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-check" style="margin-right: 8px;"></i>
+                Register
+            </button>
+        </div>
+    </form>
+
+    <hr style="margin: 20px 0;" />
+
+    <p style="color: var(--grey-text);">
+        Already have an account?
+        <a href="/Account/Login" style="color: var(--teal);">Sign In</a>
+    </p>
+</div>
+
+@section Scripts {
+    <script src="~/js/register.js"></script>
+}

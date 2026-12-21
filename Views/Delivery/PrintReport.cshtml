@@ -1,0 +1,105 @@
+﻿@model IEnumerable<LastMileTrackingSystem.Models.Entities.Delivery>
+@{
+    Layout = null;
+    ViewData["Title"] = "Delivery Report";
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Delivery Report - LMD Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        h1 { color: #0F766E; }
+        .report-header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #0F766E;
+            padding-bottom: 10px;
+        }
+        .report-meta {
+            color: #6B7280;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #0F766E;
+            color: white;
+        }
+        .footer {
+            margin-top: 30px;
+            font-size: 10px;
+            color: #6B7280;
+            text-align: center;
+        }
+        @@media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="margin-bottom: 20px;">
+        <button onclick="window.print()">Print this page</button>
+        <button onclick="window.close()">Close</button>
+    </div>
+
+    <div class="report-header">
+        <h1>LMD Tracker - Delivery Report</h1>
+    </div>
+    <div class="report-meta">
+        Generated: @ViewBag.GeneratedAt.ToString("dd MMM yyyy, HH:mm")<br/>
+        User: @ViewBag.UserRole<br/>
+        Filter: Status = @ViewBag.FilterStatus | Search = @(string.IsNullOrEmpty(ViewBag.FilterSearch) ? "None" : ViewBag.FilterSearch)
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Tracking #</th>
+                    <th>Recipient</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Order Date</th>
+                    <th>Delivery Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td>@d.TrackingNumber</td>
+                        <td>@d.RecipientNames</td>
+                        <td>@d.DropOffStreet, @d.DropOffCity</td>
+                        <td>@d.JourneyStatus</td>
+                        <td>@(d.OrderPlacedDate?.ToString("dd MMM yyyy") ?? "--")</td>
+                        <td>@(d.CompletedDate?.ToString("dd MMM yyyy") ?? "--")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>No deliveries found.</p>
+    }
+
+    <div class="footer">
+        LMD Tracker - Last Mile Delivery Tracking System<br/>
+        Generated on @DateTime.Now.ToString("dd MMM yyyy, HH:mm")
+    </div>
+</body>
+</html>

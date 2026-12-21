@@ -1,0 +1,223 @@
+﻿@model IEnumerable<LastMileTrackingSystem.Models.Entities.Alert>
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<style>
+    .notification-card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        border: 1px solid var(--grey-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s ease;
+        cursor: default;
+    }
+    .notification-card.unread {
+        background: #F8FAFC;
+    }
+    .notification-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .notification-content {
+        flex: 1;
+    }
+
+    /* Colour-coded alert type badges */
+    .notification-type {
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 30px;
+        letter-spacing: 0.3px;
+    }
+    .alert-type-order_confirmed { background: #DBEAFE; color: #1E40AF; }
+    .alert-type-picked_up { background: #DBEAFE; color: #1E40AF; }
+    .alert-type-on_route { background: #CCFBF1; color: #0F766E; }
+    .alert-type-approaching { background: #FEF3C7; color: #92400E; }
+    .alert-type-delivered { background: #D1FAE5; color: #065F46; }
+    .alert-type-delivery_modified { background: #F3E8FF; color: #6B21A8; }
+    .alert-type-new_assignment { background: #E0E7FF; color: #3730A3; }
+    .alert-type-default { background: #F3F4F6; color: #4B5563; }
+
+    .notification-message {
+        font-size: 0.85rem;
+        color: #1F2937;
+        margin-bottom: 6px;
+        margin-top: 4px;
+    }
+    .notification-date {
+        font-size: 0.65rem;
+        color: var(--grey-text);
+    }
+    .btn-icon {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--grey-text);
+        padding: 8px;
+        border-radius: 50%;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+    .btn-icon:hover {
+        background: var(--grey-bg);
+        color: var(--teal);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--grey-text);
+    }
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        border-radius: 20px;
+        cursor: pointer;
+        background: var(--grey-bg);
+        border: 1px solid var(--grey-border);
+        color: #1F2937;
+        transition: all 0.2s ease;
+    }
+    .btn-sm:hover {
+        background: var(--grey-border);
+    }
+</style>
+
+<div class="card">
+    <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+        <span><i class="fas fa-bell"></i> Notifications</span>
+        @if (Model != null && Model.Any())
+        {
+            <div class="action-buttons">
+                <button id="readAllBtn" class="btn-sm" title="Mark all as read">
+                    <i class="fas fa-check-double"></i> Read All
+                </button>
+                <button id="clearAllBtn" class="btn-sm" title="Delete all notifications">
+                    <i class="fas fa-trash-alt"></i> Clear All
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        @foreach (var notification in Model)
+        {
+            var alertTypeClass = "alert-type-default";
+            if (!string.IsNullOrEmpty(notification.AlertType))
+            {
+                alertTypeClass = "alert-type-" + notification.AlertType.ToLower().Replace("_", "-");
+            }
+            <div class="notification-card @(notification.Status == "pending" ? "unread" : "")" data-id="@notification.AlertId">
+                <div class="notification-content">
+                    <div class="notification-type @alertTypeClass">@notification.AlertType</div>
+                    <div class="notification-message">@notification.Message</div>
+                    <div class="notification-date">@notification.SentDate?.ToString("dd MMM yyyy, hh:mm tt")</div>
+                </div>
+                @if (notification.Status == "pending")
+                {
+                    <button class="btn-icon mark-read" title="Mark as read">
+                        <i class="fas fa-check"></i>
+                    </button>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="fas fa-bell-slash" style="font-size: 48px; margin-bottom: 12px; opacity: 0.5;"></i>
+            <p>No notifications yet.</p>
+            <p style="font-size: 0.75rem; margin-top: 8px;">You'll receive notifications when your delivery status changes.</p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Mark single notification as read
+        document.querySelectorAll('.mark-read').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                e.stopPropagation();
+                const card = this.closest('.notification-card');
+                const id = card.dataset.id;
+
+                await fetch('/Notification/MarkAsRead', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(id)
+                });
+
+                card.classList.remove('unread');
+                this.remove();
+
+                if (typeof updateUnreadCount === 'function') {
+                    await updateUnreadCount();
+                }
+            });
+        });
+
+        // Mark all as read
+        const readAllBtn = document.getElementById('readAllBtn');
+        if (readAllBtn) {
+            readAllBtn.addEventListener('click', async function() {
+                const response = await fetch('/Notification/MarkAllAsRead', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    document.querySelectorAll('.notification-card.unread').forEach(card => {
+                        card.classList.remove('unread');
+                        const markBtn = card.querySelector('.mark-read');
+                        if (markBtn) markBtn.remove();
+                    });
+                    if (typeof updateUnreadCount === 'function') {
+                        await updateUnreadCount();
+                    }
+                }
+            });
+        }
+
+        // Clear all notifications
+        const clearBtn = document.getElementById('clearAllBtn');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', async function() {
+                if (confirm('Clear all notifications? This action cannot be undone.')) {
+                    await fetch('/Notification/DeleteAll', { method: 'POST' });
+                    location.reload();
+                }
+            });
+        }
+
+        // Mark notification as read when clicked (on the card itself)
+        document.querySelectorAll('.notification-card').forEach(card => {
+            card.addEventListener('click', async function(e) {
+                if (e.target.closest('.mark-read')) return;
+                const id = this.dataset.id;
+                if (id && this.classList.contains('unread')) {
+                    await fetch('/Notification/MarkAsRead', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(id)
+                    });
+                    this.classList.remove('unread');
+                    const markBtn = this.querySelector('.mark-read');
+                    if (markBtn) markBtn.remove();
+                    if (typeof updateUnreadCount === 'function') {
+                        await updateUnreadCount();
+                    }
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,752 @@
+﻿@{
+    ViewData["Title"] = $"Track {ViewBag.TrackingNumber}";
+}
+
+<style>
+    /* Fix 6: Make map card and details card equal height on desktop */
+    .tracking-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+    @@media (min-width: 992px) {
+        .tracking-layout {
+            flex-direction: row;
+            align-items: stretch;
+        }
+        .tracking-map-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+        }
+        .tracking-details-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .map-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .map-container {
+            flex: 1;
+            min-height: 300px;
+        }
+    }
+    /* Original styles */
+    .tracking-page {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .map-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border: 1px solid var(--grey-border);
+        overflow: hidden;
+        margin-bottom: 20px;
+        position: relative;
+    }
+    .map-header {
+        padding: 16px 20px 0 20px;
+    }
+    .map-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1F2937;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+    .map-title i {
+        color: var(--teal);
+    }
+    .map-subtitle {
+        font-size: 0.7rem;
+        color: var(--grey-text);
+        margin-bottom: 12px;
+    }
+    .map-container {
+        height: 400px;
+        width: 100%;
+        background: #F1F5F9;
+        position: relative;
+    }
+    @@media (max-width: 768px) {
+        .map-container {
+            height: 320px;
+        }
+    }
+    #map {
+        height: 100%;
+        width: 100%;
+    }
+    .recenter-btn {
+        position: absolute;
+        bottom: 20px;
+        right: 12px;
+        background: white;
+        border: none;
+        border-radius: 30px;
+        padding: 10px 14px;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        z-index: 1000;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--teal);
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .recenter-btn:hover {
+        background: var(--teal);
+        color: white;
+    }
+    .map-footer {
+        padding: 12px 20px;
+        border-top: 1px solid var(--grey-border);
+        text-align: center;
+    }
+    .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.7rem;
+        color: var(--teal);
+    }
+    .success-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border: 1px solid var(--grey-border);
+        overflow: hidden;
+        margin-bottom: 20px;
+        text-align: center;
+        padding: 40px 20px;
+    }
+    .success-icon {
+        background: #10B981;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    .success-icon i {
+        font-size: 40px;
+        color: white;
+    }
+    .success-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #10B981;
+        margin-bottom: 8px;
+    }
+    .success-message {
+        font-size: 0.9rem;
+        color: var(--grey-text);
+        margin-bottom: 24px;
+    }
+    .delivery-summary {
+        background: var(--grey-bg);
+        border-radius: 16px;
+        padding: 16px;
+        text-align: left;
+        max-width: 280px;
+        margin: 0 auto;
+    }
+    .delivery-summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--grey-border);
+    }
+    .delivery-summary-row:last-child {
+        border-bottom: none;
+    }
+    .delivery-summary-label {
+        font-weight: 500;
+        color: var(--grey-text);
+        font-size: 0.75rem;
+    }
+    .delivery-summary-value {
+        font-weight: 500;
+        color: #1F2937;
+        font-size: 0.8rem;
+    }
+    .thankyou-text {
+        margin-top: 20px;
+        font-size: 0.8rem;
+        color: var(--teal);
+        font-weight: 500;
+    }
+    .progress-section {
+        margin-top: 8px;
+        padding: 8px 0;
+    }
+    .progress-bar-container {
+        background: #E5E7EB;
+        border-radius: 10px;
+        height: 6px;
+        overflow: hidden;
+    }
+    .progress-bar-fill {
+        background: var(--teal);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+    .eta-info {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font-size: 0.7rem;
+        color: var(--grey-text);
+    }
+    .timeline-container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border: 1px solid var(--grey-border);
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .timeline-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #1F2937;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+    .timeline-title i {
+        color: var(--teal);
+    }
+    .timeline-steps {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .timeline-step {
+        flex: 1;
+        text-align: center;
+        min-width: 70px;
+    }
+    .timeline-step .dot {
+        width: 36px;
+        height: 36px;
+        background: var(--grey-bg);
+        border: 2px solid var(--grey-border);
+        border-radius: 50%;
+        margin: 0 auto 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        color: #9CA3AF;
+        transition: all 0.3s ease;
+    }
+    .timeline-step.completed .dot {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: white;
+    }
+    .timeline-step.active .dot {
+        border-color: var(--teal);
+        color: var(--teal);
+        background: white;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+    /* Progressive fill for timeline dots */
+    .timeline-step .dot.progress-fill {
+        background: conic-gradient(var(--teal) var(--fill-percent), #E5E7EB var(--fill-percent));
+        border-color: var(--teal);
+        color: var(--teal);
+        font-weight: 700;
+    }
+    .timeline-step .dot.progress-fill.completed {
+        background: var(--teal);
+        color: white;
+        border-color: var(--teal);
+    }
+    .timeline-step .label {
+        font-size: 0.7rem;
+        color: var(--grey-text);
+        font-weight: 500;
+    }
+    .timeline-step.completed .label,
+    .timeline-step.active .label {
+        color: #1F2937;
+    }
+    .timeline-step .date {
+        font-size: 0.6rem;
+        color: #9CA3AF;
+        margin-top: 4px;
+    }
+    .details-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border: 1px solid var(--grey-border);
+        overflow: hidden;
+    }
+    .details-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--grey-border);
+    }
+    .details-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1F2937;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .details-title i {
+        color: var(--teal);
+    }
+    .details-body {
+        padding: 20px;
+    }
+    .eta-box {
+        background: #F0FDF4;
+        border-radius: 16px;
+        padding: 16px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .eta-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--teal);
+    }
+    .eta-value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--teal);
+        line-height: 1.2;
+    }
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--grey-border);
+    }
+    .detail-label {
+        font-weight: 500;
+        color: var(--grey-text);
+        font-size: 0.8rem;
+    }
+    .detail-value {
+        font-weight: 500;
+        color: #1F2937;
+        text-align: right;
+        font-size: 0.85rem;
+    }
+    .modify-card {
+        background: #FEF9E6;
+        border-radius: 16px;
+        padding: 16px;
+        margin-top: 20px;
+        border: 1px solid #FDE68A;
+    }
+    .modify-warning {
+        font-size: 0.7rem;
+        color: #B45309;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+    .status-pending { background: #FEF9E6; color: #B45309; }
+    .status-picked_up { background: #EFF6FF; color: #1E40AF; }
+    .status-on_route { background: #E0F2FE; color: var(--teal); }
+    .status-delivered { background: #E6F7E6; color: #166534; }
+
+    /* Hide turn-by-turn instructions panel on the map */
+    .leaflet-routing-container {
+        display: none !important;
+    }
+</style>
+
+@{
+    bool isDelivered = ViewBag.Status == "delivered";
+    bool isActive = ViewBag.Status == "on_route" || ViewBag.Status == "picked_up";
+
+    string spinnerText = ViewBag.Status == "pending" ? "Waiting for courier to accept delivery..." :
+                         ViewBag.Status == "picked_up" ? "Waiting for courier to start route..." :
+                         "Locating courier...";
+
+    bool isLoggedIn = !string.IsNullOrEmpty(Context.Session.GetString("UserId"));
+    bool isAuthorised = ViewBag.IsAuthorisedToModify == true;
+
+    bool isCutoffPassed = false;
+    if (!isDelivered && ViewBag.Status != "cancelled")
+    {
+        var eta = ViewBag.EtaRaw as DateTime?;
+        if (eta.HasValue)
+        {
+            isCutoffPassed = DateTime.Now > eta.Value.AddHours(-2);
+        }
+    }
+}
+
+<div class="tracking-page">
+    <div class="tracking-layout">
+        <div class="tracking-map-section">
+            @if (isDelivered)
+            {
+                <div class="success-card">
+                    <div class="success-icon"><i class="fas fa-check"></i></div>
+                    <div class="success-title">DELIVERED!</div>
+                    <div class="success-message">Your package has been successfully delivered</div>
+                    <div class="delivery-summary">
+                        <div class="delivery-summary-row"><span class="delivery-summary-label">Date</span><span class="delivery-summary-value">@ViewBag.CompletedDate</span></div>
+                        <div class="delivery-summary-row"><span class="delivery-summary-label">Time</span><span class="delivery-summary-value">@ViewBag.CompletedTime</span></div>
+                        <div class="delivery-summary-row"><span class="delivery-summary-label">Recipient</span><span class="delivery-summary-value">@ViewBag.RecipientName</span></div>
+                    </div>
+                    <div class="thankyou-text">Thank you for using LMD Tracker</div>
+                </div>
+            }
+            else
+            {
+                <div class="map-card">
+                    <div class="map-header">
+                        <div class="map-title"><i class="fas fa-map-marked-alt"></i> Live Delivery Location</div>
+                        <div class="map-subtitle">Real-time GPS tracking of your courier</div>
+                    </div>
+                    <div class="map-container" style="position: relative;">
+                        <div id="mapLoadingSpinner" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #F1F5F9; z-index: 10; border-radius: 16px;">
+                            <i class="fas fa-truck" style="font-size: 2rem; color: var(--teal); animation: pulse 1.5s infinite;"></i>
+                            <p style="margin-top: 12px; font-size: 0.8rem; color: var(--grey-text);">@spinnerText</p>
+                        </div>
+                        <div id="map"></div>
+                        <button id="recenterBtn" class="recenter-btn"><i class="fas fa-crosshairs"></i> Recenter</button>
+                    </div>
+                    <div class="map-footer"><span class="live-badge"><i class="fas fa-circle" style="font-size: 0.5rem;"></i> Live updates every 30 seconds</span></div>
+                </div>
+            }
+
+            <div class="timeline-container">
+                <div class="timeline-title"><i class="fas fa-chart-line"></i> Delivery Timeline</div>
+                <div class="timeline-steps">
+                    @if (isDelivered)
+                    {
+                        <div class="timeline-step completed"><div class="dot completed" style="background: var(--teal); border-color: var(--teal); color: white;"></div><div class="label">Order Placed</div><div class="date">@ViewBag.OrderPlacedAt</div></div>
+                        <div class="timeline-step completed"><div class="dot completed" style="background: var(--teal); border-color: var(--teal); color: white;"></div><div class="label">Picked Up</div><div class="date">@(ViewBag.CollectedAt != "--" ? ViewBag.CollectedAt : "Completed")</div></div>
+                        <div class="timeline-step completed"><div class="dot completed" style="background: var(--teal); border-color: var(--teal); color: white;"></div><div class="label">Out for Delivery</div><div class="date">@(ViewBag.DepartedAt != "--" ? ViewBag.DepartedAt : "Completed")</div></div>
+                        <div class="timeline-step completed active"><div class="dot completed" style="background: var(--teal); border-color: var(--teal); color: white;"></div><div class="label">Delivered</div><div class="date">@ViewBag.CompletedDate</div></div>
+                    }
+                    else
+                    {
+                        bool step2Completed = ViewBag.CollectedAt != "--";
+                        bool step3Completed = ViewBag.DepartedAt != "--";
+                        bool step4Completed = ViewBag.CompletedDate != "--";
+
+                        <div class="timeline-step completed"><div class="dot progress-fill" style="--fill-percent: 25%; background: conic-gradient(var(--teal) 25%, #E5E7EB 25%); border-color: var(--teal); color: var(--teal);"></div><div class="label">Order Placed</div><div class="date">@ViewBag.OrderPlacedAt</div></div>
+                        <div class="timeline-step @(step2Completed ? "completed" : "")"><div class="dot progress-fill" style="--fill-percent: @(step2Completed ? 50 : 25)%; background: conic-gradient(var(--teal) @(step2Completed ? 50 : 25)%, #E5E7EB @(step2Completed ? 50 : 25)%); border-color: var(--teal); color: var(--teal);"></div><div class="label">Picked Up</div><div class="date">@ViewBag.CollectedAt</div></div>
+                        <div class="timeline-step @(step3Completed ? "completed" : "")"><div class="dot progress-fill" style="--fill-percent: @(step3Completed ? 75 : (step2Completed ? 50 : 25))%; background: conic-gradient(var(--teal) @(step3Completed ? 75 : (step2Completed ? 50 : 25))%, #E5E7EB @(step3Completed ? 75 : (step2Completed ? 50 : 25))%); border-color: var(--teal); color: var(--teal);"></div><div class="label">Out for Delivery</div><div class="date">@ViewBag.DepartedAt</div></div>
+                        <div class="timeline-step @(step4Completed ? "completed active" : "")"><div class="dot progress-fill" style="--fill-percent: @(step4Completed ? 100 : (step3Completed ? 75 : (step2Completed ? 50 : 25)))%; background: conic-gradient(var(--teal) @(step4Completed ? 100 : (step3Completed ? 75 : (step2Completed ? 50 : 25)))%, #E5E7EB @(step4Completed ? 100 : (step3Completed ? 75 : (step2Completed ? 50 : 25)))%); border-color: var(--teal); color: var(--teal);"></div><div class="label">Delivered</div><div class="date">@ViewBag.CompletedDate, @ViewBag.CompletedTime</div></div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="tracking-details-section">
+            <div class="details-card">
+                <div class="details-header"><div class="details-title"><i class="fas fa-box"></i> Delivery Details</div></div>
+                <div class="details-body">
+                    @if (!isDelivered)
+                    {
+                        <div class="eta-box">
+                           <div class="eta-label" title="Estimated arrival based on distance and average speed (traffic not included)">Estimated Arrival (approx.)</div>
+
+                            <div class="eta-value" id="etaValue">@ViewBag.ETA</div>
+                            <div id="etaDistance" style="font-size: 0.7rem; color: var(--grey-text); margin-top: 4px;"></div>
+                        </div>
+                    }
+
+                    <div class="detail-row">
+                        <span class="detail-label">Tracking Number</span>
+                        <div class="detail-value" style="display: flex; align-items: center; gap: 8px; justify-content: flex-end;">
+                            <span id="trackingNumberText">@ViewBag.TrackingNumber</span>
+                            <button id="copyTrackingBtn" class="btn-icon" style="background: none; border: none; cursor: pointer; color: var(--teal); font-size: 0.8rem; padding: 0;" title="Copy tracking number"><i class="fas fa-copy"></i></button>
+                        </div>
+                    </div>
+                    <div class="detail-row"><span class="detail-label">Status</span><div class="detail-value"><div class="status-badge status-@ViewBag.Status">@ViewBag.StatusDisplay</div></div></div>
+                    
+                    @if (isLoggedIn)
+                    {
+                        <div class="detail-row"><span class="detail-label">Recipient</span><span class="detail-value">@ViewBag.RecipientName</span></div>
+                        <div class="detail-row"><span class="detail-label">Delivery Address</span><span class="detail-value">@ViewBag.DropOffAddress</span></div>
+                        <div class="detail-row"><span class="detail-label">Delivery Date</span><span class="detail-value">@ViewBag.RequestedDate</span></div>
+                        <div class="detail-row"><span class="detail-label">Time Slot</span><span class="detail-value">@ViewBag.RequestedWindow</span></div>
+                        <div class="detail-row">
+                            <span class="detail-label">Courier</span>
+                            <div class="detail-value">
+                                @ViewBag.CourierName
+                                @if (!string.IsNullOrEmpty(ViewBag.CourierPhone))
+                                {
+                                    <div style="font-size: 0.7rem; color: var(--grey-text); margin-top: 4px;">
+                                        <i class="fas fa-phone"></i> @ViewBag.CourierPhone
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="detail-row"><span class="detail-label">Recipient</span><span class="detail-value" style="color: var(--grey-text);">(Login to view recipient)</span></div>
+                        <div class="detail-row"><span class="detail-label">Delivery Address</span><span class="detail-value" style="color: var(--grey-text);">(Login to view address)</span></div>
+                        <div class="detail-row"><span class="detail-label">Delivery Date</span><span class="detail-value">@ViewBag.RequestedDate</span></div>
+                        <div class="detail-row"><span class="detail-label">Time Slot</span><span class="detail-value">@ViewBag.RequestedWindow</span></div>
+                        <div class="detail-row">
+                            <span class="detail-label">Courier</span>
+                            <div class="detail-value">
+                                @ViewBag.CourierName
+                                @if (!string.IsNullOrEmpty(ViewBag.CourierPhone))
+                                {
+                                    <div style="font-size: 0.7rem; color: var(--grey-text); margin-top: 4px;">
+                                        <i class="fas fa-phone"></i> (Login to view contact)
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="detail-row">
+                        <span class="detail-label">Support</span>
+                        <div class="detail-value">
+                            @if (isDelivered)
+                            {
+                                <span>Completed</span>
+                                @if (!string.IsNullOrEmpty(ViewBag.MerchantPhone))
+                                {
+                                    <div style="font-size: 0.7rem; color: var(--grey-text); margin-top: 4px;">
+                                        <i class="fas fa-phone"></i> For delivery queries or to report an issue, contact @ViewBag.MerchantName: @ViewBag.MerchantPhone
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                @ViewBag.CourierName
+                                @if (!string.IsNullOrEmpty(ViewBag.CourierPhone))
+                                {
+                                    <div style="font-size: 0.7rem; color: var(--grey-text); margin-top: 4px;"><i class="fas fa-phone"></i> @ViewBag.CourierPhone</div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    @if (isActive && !isDelivered)
+                    {
+                        <div class="progress-section">
+                            <div class="progress-bar-container"><div id="progressFill" class="progress-bar-fill" style="width: 0%;"></div></div>
+                            <div class="eta-info"><span id="distanceRemaining">Calculating distance...</span><span id="timeRemaining">ETA updating...</span></div>
+                        </div>
+                    }
+
+                    @if (!isDelivered && ViewBag.Status != "cancelled")
+                    {
+                        if (isLoggedIn && isAuthorised && !isCutoffPassed)
+                        {
+                            <div class="modify-card">
+                                <div class="modify-warning"><i class="fas fa-clock"></i> Changes allowed until 2 hours before delivery</div>
+                                <a href="/Tracking/Modify?number=@ViewBag.TrackingNumber" class="btn btn-secondary" style="text-align: center; display: block; text-decoration: none;"><i class="fas fa-edit"></i> Modify Delivery</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="modify-card" style="background: #F3F4F6; border-color: #D1D5DB; text-align: center;">
+                                @if (isCutoffPassed)
+                                {
+                                    <div style="margin-bottom: 12px; color: #DC2626; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                        <i class="fas fa-clock"></i> <span>Changes were allowed until 2 hours before delivery (cutoff passed)</span>
+                                    </div>
+                                    <i class="fas fa-lock" style="font-size: 1.5rem; color: #9CA3AF; margin-bottom: 8px; display: block;"></i>
+                                    <p style="font-size: 0.8rem; color: #4B5563;">Modification is no longer available for this delivery.</p>
+                                }
+                                else if (!isLoggedIn)
+                                {
+                                    <div class="modify-warning" style="margin-bottom: 12px;"><i class="fas fa-clock"></i> Changes allowed until 2 hours before delivery</div>
+                                    <i class="fas fa-lock" style="font-size: 1.5rem; color: #9CA3AF; margin-bottom: 8px; display: block;"></i>
+                                    <p style="font-size: 0.8rem; margin-bottom: 4px;">Log in to modify address, time slot, and receive notifications.</p>
+                                    <a href="/Account/Login?returnUrl=@Context.Request.Path@Context.Request.QueryString" class="btn btn-primary" style="display: inline-block; width: auto; padding: 8px 20px; text-decoration: none;"><i class="fas fa-sign-in-alt"></i> Log in</a>
+                                }
+                                else
+                                {
+                                    <div class="modify-warning" style="margin-bottom: 12px;"><i class="fas fa-clock"></i> Changes allowed until 2 hours before delivery</div>
+                                    <i class="fas fa-lock" style="font-size: 1.5rem; color: #9CA3AF; margin-bottom: 8px; display: block;"></i>
+                                    <p style="font-size: 0.8rem; color: #4B5563;">@ViewBag.AuthorisationMessage</p>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!isDelivered)
+{
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script>
+        var dropoffLat = @ViewBag.DropOffLat.ToString().Replace(",", ".");
+        var dropoffLng = @ViewBag.DropOffLng.ToString().Replace(",", ".");
+        var courierLat = @ViewBag.CourierLat.ToString().Replace(",", ".");
+        var courierLng = @ViewBag.CourierLng.ToString().Replace(",", ".");
+        var trackingNumber = '@ViewBag.TrackingNumber';
+        var status = '@ViewBag.Status';
+        var isLoggedInJs = @(isLoggedIn ? "true" : "false");
+
+        var map, driverMarker, routingControl, initialDistance = null, approachingNotified = false;
+
+        var vanIcon = L.divIcon({
+            html: '<div style="background: #0F766E; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: 3px solid white;"><i class="fas fa-truck" style="color: white; font-size: 18px;"></i></div>',
+            iconSize: [36, 36], popupAnchor: [0, -18], className: 'custom-marker'
+        });
+
+        var houseIcon = L.divIcon({
+            html: '<div style="background: #DC2626; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: 3px solid white;"><i class="fas fa-home" style="color: white; font-size: 18px;"></i></div>',
+            iconSize: [36, 36], popupAnchor: [0, -18], className: 'custom-marker'
+        });
+
+        function updateProgressAndDistance(courierLat, courierLng) {
+            var R = 6371, dLat = (dropoffLat - courierLat) * Math.PI / 180, dLon = (dropoffLng - courierLng) * Math.PI / 180;
+            var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(courierLat * Math.PI / 180) * Math.cos(dropoffLat * Math.PI / 180) * Math.pow(Math.sin(dLon / 2), 2);
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            var distanceRemaining = R * c;
+            var speedKmh = 15, stopBufferMinutes = 5;
+            var minutesRemaining = (distanceRemaining / speedKmh) * 60 + stopBufferMinutes;
+
+            var progressFill = document.getElementById('progressFill');
+            if (progressFill && initialDistance !== null && initialDistance > 0) {
+                var progress = Math.min(1, Math.max(0, 1 - (distanceRemaining / initialDistance)));
+                progressFill.style.width = (progress * 100) + '%';
+            }
+
+            var distanceSpan = document.getElementById('distanceRemaining');
+            var timeSpan = document.getElementById('timeRemaining');
+            if (distanceSpan) distanceSpan.innerText = distanceRemaining.toFixed(1) + ' km remaining';
+            if (timeSpan) {
+                var mins = Math.floor(minutesRemaining), secs = Math.round((minutesRemaining - mins) * 60);
+                if (mins >= 60) { var hours = Math.floor(mins / 60); var remainingMins = mins % 60; timeSpan.innerText = 'ETA ~ ' + hours + ' hr ' + remainingMins + ' min'; }
+                else { timeSpan.innerText = 'ETA ~ ' + mins + ' min ' + secs + ' sec'; }
+            }
+
+            var etaValueSpan = document.getElementById('etaValue');
+            if (etaValueSpan && minutesRemaining > 0 && minutesRemaining < 1440) {
+                var etaDate = new Date(Date.now() + minutesRemaining * 60000);
+                etaValueSpan.innerText = etaDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+        }
+
+        function refreshLocation() {
+            fetch('/Tracking/GetLocation?number=' + trackingNumber)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && driverMarker && routingControl) {
+                        var newLat = data.latitude, newLng = data.longitude;
+                        driverMarker.setLatLng([newLat, newLng]);
+
+                            // Bounce the marker to draw attention to movement
+                            if (driverMarker._icon) {
+                                driverMarker._icon.classList.remove('marker-bounce');
+                                // Force reflow to restart animation
+                                void driverMarker._icon.offsetWidth;
+                                driverMarker._icon.classList.add('marker-bounce');
+                            }
+                        routingControl.setWaypoints([L.latLng(newLat, newLng), L.latLng(dropoffLat, dropoffLng)]);
+                        updateProgressAndDistance(newLat, newLng);
+
+                        if (!approachingNotified && status === 'on_route') {
+                            var R = 6371, dLat = (dropoffLat - newLat) * Math.PI / 180, dLon = (dropoffLng - newLng) * Math.PI / 180;
+                            var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(newLat * Math.PI / 180) * Math.cos(dropoffLat * Math.PI / 180) * Math.pow(Math.sin(dLon / 2), 2);
+                            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                            var distanceKm = R * c;
+                            if (distanceKm <= 5.0) {
+                                approachingNotified = true;
+                                fetch('/Tracking/RecordApproaching', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trackingNumber: trackingNumber }) }).catch(e => console.error('Error recording approaching alert:', e));
+                            }
+                        }
+                    }
+                }).catch(error => console.error('Error refreshing location:', error));
+        }
+
+        function initMap() {
+            var centerLat = (courierLat && courierLat !== 0) ? (courierLat + dropoffLat) / 2 : dropoffLat;
+            var centerLng = (courierLng && courierLng !== 0) ? (courierLng + dropoffLng) / 2 : dropoffLng;
+            map = L.map('map').setView([centerLat, centerLng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+
+            var dropoffPopup = isLoggedInJs ? '<strong>Delivery Address</strong><br/>@ViewBag.DropOffAddress' : '<strong>Delivery Location</strong><br/>(Login to view address)';
+            L.marker([dropoffLat, dropoffLng], { icon: houseIcon })
+                .addTo(map)
+                .bindPopup(dropoffPopup);
+
+            if (status !== 'pending' && status !== 'delivered' && courierLat && courierLat !== 0 && courierLng && courierLng !== 0) {
+                driverMarker = L.marker([courierLat, courierLng], { icon: vanIcon }).addTo(map).bindPopup('<strong>Driver: @ViewBag.CourierName</strong>');
+                routingControl = L.Routing.control({
+                    waypoints: [L.latLng(courierLat, courierLng), L.latLng(dropoffLat, dropoffLng)],
+                    routeWhileDragging: false, showAlternatives: false,
+                    lineOptions: { styles: [{ color: '#0F766E', weight: 4, opacity: 0.8 }] },
+                    addWaypoints: false, draggableWaypoints: false, fitSelectedRoutes: false,
+                    collapsed: true
+                }).addTo(map);
+
+                var R = 6371, dLat = (dropoffLat - courierLat) * Math.PI / 180, dLon = (dropoffLng - courierLng) * Math.PI / 180;
+                var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(courierLat * Math.PI / 180) * Math.cos(dropoffLat * Math.PI / 180) * Math.pow(Math.sin(dLon / 2), 2);
+                var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                initialDistance = R * c;
+                updateProgressAndDistance(courierLat, courierLng);
+
+                if (courierLat && courierLat !== 0 && courierLng && courierLng !== 0) {
+                    var bounds = L.latLngBounds([courierLat, courierLng], [dropoffLat, dropoffLng]);
+                    map.fitBounds(bounds, { padding: [40, 40] });
+                } else { map.setView([dropoffLat, dropoffLng], 14); }
+            }
+
+            var spinner = document.getElementById('mapLoadingSpinner');
+            if (spinner) spinner.style.display = 'none';
+            if (status === 'on_route') setInterval(refreshLocation, 30000);
+        }
+
+        document.getElementById('copyTrackingBtn')?.addEventListener('click', function() {
+            var trackingNumber = document.getElementById('trackingNumberText').innerText;
+            navigator.clipboard.writeText(trackingNumber);
+            var originalIcon = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-check"></i>';
+            setTimeout(() => { document.getElementById('copyTrackingBtn').innerHTML = originalIcon; }, 1500);
+        });
+
+        document.getElementById('recenterBtn').addEventListener('click', function() {
+            var bounds = [];
+            bounds.push([dropoffLat, dropoffLng]);
+            if (courierLat && courierLat !== 0 && courierLng && courierLng !== 0) bounds.push([courierLat, courierLng]);
+            map.fitBounds(bounds);
+        });
+
+        initMap();
+    </script>
+}

@@ -1,0 +1,344 @@
+﻿@{
+    ViewData["Title"] = "Create Delivery";
+}
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-plus-circle" style="color: var(--teal); margin-right: 8px;"></i>
+        Create New Delivery
+    </div>
+
+    @if (!string.IsNullOrEmpty(ViewData["ErrorMessage"] as string))
+    {
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(TempData["SuccessMessage"] as string))
+    {
+        var successMessage = TempData["SuccessMessage"] as string;
+        var trackingNumberMatch = System.Text.RegularExpressions.Regex.Match(successMessage, @"LMD-\d{8}-\d{3}");
+        var trackingNumber = trackingNumberMatch.Success ? trackingNumberMatch.Value : "Unknown";
+        
+        <div class="alert alert-success" style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="successMessageText">@successMessage</span>
+                </div>
+                <button id="copySuccessBtn" class="btn-sm" style="background: none; border: 1px solid var(--success); border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--success); font-size: 0.75rem; display: flex; align-items: center; gap: 4px;" data-tracking="@trackingNumber">
+                    <i class="fas fa-copy"></i> Copy Tracking Number
+                </button>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; border-top: 1px solid rgba(16, 185, 129, 0.2); padding-top: 10px;">
+                <button id="createAnotherBtn" class="btn-sm" style="background: var(--grey-bg); border: 1px solid var(--grey-border); padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 0.75rem;">
+                    <i class="fas fa-plus"></i> Create Another
+                </button>
+                <a href="/Merchant/Index" class="btn-sm" style="background: var(--teal); color: white; padding: 6px 16px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; display: inline-block;">
+                    <i class="fas fa-home"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+        
+        <script>
+            // Hide the form after successful creation
+            document.addEventListener('DOMContentLoaded', function() {
+                var formContainer = document.getElementById('createFormContainer');
+                if (formContainer) {
+                    formContainer.style.display = 'none';
+                }
+            });
+        </script>
+    }
+
+    <div id="createFormContainer">
+        <form method="post" action="/Merchant/Create" id="createForm">
+            <!-- Step 1: Select Customer -->
+            <div class="form-group">
+                <label class="form-label">Select Customer</label>
+                <select name="customerId" id="customerId" class="form-control" required>
+                    <option value="">-- Select Customer --</option>
+                    @foreach (var customer in ViewBag.Customers)
+                    {
+                        <option value="@customer.CustomerId" 
+                                data-name="@customer.FirstName @customer.LastName"
+                                data-phone="@customer.Phone"
+                                data-email="@customer.Email"
+                                data-street="@customer.DeliveryStreet"
+                                data-suburb="@customer.DeliverySurburb"
+                                data-city="@customer.DeliveryCity"
+                                data-postal="@customer.DeliveryPostalCode">
+                            @customer.FirstName @customer.LastName - @customer.Email
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <!-- Step 2: Customer Details (Auto-populated, read-only) -->
+            <div class="form-group">
+                <label class="form-label">Customer Name</label>
+                <input type="text" id="recipientName" name="recipientName" class="form-control" readonly style="background: var(--grey-bg);" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Customer Phone</label>
+                <input type="text" id="recipientPhone" name="recipientPhone" class="form-control" readonly style="background: var(--grey-bg);" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Customer Email</label>
+                <input type="text" id="recipientEmail" name="recipientEmail" class="form-control" readonly style="background: var(--grey-bg);" />
+            </div>
+
+            <!-- Step 3: Delivery Address -->
+            <div class="form-group">
+                <label class="form-label">Delivery Address</label>
+                <div style="margin-bottom: 8px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="radio" name="addressOption" value="default" id="useDefaultAddress" checked>
+                        <span>Use customer's default address</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 5px;">
+                        <input type="radio" name="addressOption" value="new" id="useNewAddress">
+                        <span>Enter a different address</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Default Address Section (pre-filled, read-only) -->
+            <div id="defaultAddressSection">
+                <div class="form-group">
+                    <label class="form-label">Street (from customer profile)</label>
+                    <input type="text" id="defaultStreet" class="form-control" readonly style="background: var(--grey-bg);" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Suburb (from customer profile)</label>
+                    <input type="text" id="defaultSuburb" class="form-control" readonly style="background: var(--grey-bg);" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">City (from customer profile)</label>
+                    <input type="text" id="defaultCity" class="form-control" readonly style="background: var(--grey-bg);" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Postal Code (from customer profile)</label>
+                    <input type="text" id="defaultPostalCode" class="form-control" readonly style="background: var(--grey-bg);" />
+                </div>
+            </div>
+
+            <!-- New Address Section (hidden by default, editable) -->
+            <div id="newAddressSection" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Delivery Street</label>
+                    <input type="text" name="dropOffStreetNew" id="newStreet" class="form-control" placeholder="123 Main Street" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Delivery Suburb</label>
+                    <input type="text" name="dropOffSuburbNew" id="newSuburb" class="form-control" placeholder="CBD" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Delivery City</label>
+                    <input type="text" name="dropOffCityNew" id="newCity" class="form-control" placeholder="Johannesburg" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Delivery Postal Code</label>
+                    <input type="text" name="dropOffPostalCodeNew" id="newPostalCode" class="form-control" placeholder="2001" />
+                </div>
+            </div>
+
+            <!-- Hidden fields to store which address is being submitted -->
+            <input type="hidden" name="useDefaultAddressFlag" id="useDefaultAddressFlag" value="true" />
+            <input type="hidden" name="dropOffStreet" id="submittedStreet" value="" />
+            <input type="hidden" name="dropOffSuburb" id="submittedSuburb" value="" />
+            <input type="hidden" name="dropOffCity" id="submittedCity" value="" />
+            <input type="hidden" name="dropOffPostalCode" id="submittedPostalCode" value="" />
+
+            <!-- Step 4: Delivery Options -->
+            <div class="form-group">
+                <label class="form-label">Delivery Item Category</label>
+                <select name="deliveryItemCategory" class="form-control">
+                    <option value="">-- Select Category --</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Dry Food">Dry Food</option>
+                    <option value="Furniture">Furniture</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Delivery Date <span style="font-weight: 400; color: var(--grey-text); font-size: 0.75rem;">(optional – customer can change later)</span></label>
+                <input type="date" name="requestedDate" class="form-control" />
+                <small style="color: var(--grey-text); font-size: 0.65rem;">If left blank, the customer will be prompted to select a date.</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Time Slot <span style="font-weight: 400; color: var(--grey-text); font-size: 0.75rem;">(optional – customer can change later)</span></label>
+                <select name="requestedWindow" class="form-control">
+                    <option value="">-- Not selected --</option>
+                    <option value="09:00-12:00">09:00 - 12:00</option>
+                    <option value="12:00-15:00">12:00 - 15:00</option>
+                    <option value="15:00-18:00">15:00 - 18:00</option>
+                    <option value="18:00-21:00">18:00 - 21:00</option>
+                </select>
+                <small style="color: var(--grey-text); font-size: 0.65rem;">If left blank, the customer can choose their preferred time slot.</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Special Instructions</label>
+                <textarea name="specialInstructions" class="form-control" rows="3" placeholder="Gate code, leave at door, etc."></textarea>
+            </div>
+
+            <!-- Step 5: Select Courier -->
+            <div class="form-group">
+                <label class="form-label">Assign Courier</label>
+                <select name="courierId" class="form-control" required>
+                    <option value="">-- Select Courier --</option>
+                    @foreach (var courier in ViewBag.Couriers)
+                    {
+                        <option value="@courier.CourierId">
+                            @courier.FirstName @courier.LastName - @courier.Phone
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-check"></i> Create Delivery
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">How it works</div>
+    <ul style="margin-left: 20px; color: var(--grey-text); font-size: 0.85rem;">
+        <li>Select an existing customer from the dropdown</li>
+        <li>Customer details will auto-populate</li>
+        <li>Choose to use the customer's default address or enter a new one</li>
+        <li>Full address (Street, Suburb, City, Postal Code) improves geocoding accuracy</li>
+        <li>The system automatically converts the delivery address to map coordinates</li>
+        <li>Select an available courier (must be on duty)</li>
+        <li>A unique tracking number will be generated (LMD-YYYYMMDD-XXX)</li>
+        <li><strong>Assumption:</strong> Customer must already be registered in the system</li>
+        <li><strong>Date and Time Slot are optional</strong> – if left blank, the customer can choose later</li>
+    </ul>
+</div>
+
+<script>
+    // Store customer default address data
+    var defaultStreetValue = '';
+    var defaultSuburbValue = '';
+    var defaultCityValue = '';
+    var defaultPostalCodeValue = '';
+
+    // Auto-populate customer details when selected
+    document.getElementById('customerId').addEventListener('change', function() {
+        var selected = this.options[this.selectedIndex];
+        var name = selected.getAttribute('data-name') || '';
+        var phone = selected.getAttribute('data-phone') || '';
+        var email = selected.getAttribute('data-email') || '';
+        
+        defaultStreetValue = selected.getAttribute('data-street') || '';
+        defaultSuburbValue = selected.getAttribute('data-suburb') || '';
+        defaultCityValue = selected.getAttribute('data-city') || '';
+        defaultPostalCodeValue = selected.getAttribute('data-postal') || '';
+        
+        document.getElementById('recipientName').value = name;
+        document.getElementById('recipientPhone').value = phone;
+        document.getElementById('recipientEmail').value = email;
+        
+        document.getElementById('defaultStreet').value = defaultStreetValue;
+        document.getElementById('defaultSuburb').value = defaultSuburbValue;
+        document.getElementById('defaultCity').value = defaultCityValue;
+        document.getElementById('defaultPostalCode').value = defaultPostalCodeValue;
+        
+        document.getElementById('useDefaultAddress').checked = true;
+        document.getElementById('defaultAddressSection').style.display = 'block';
+        document.getElementById('newAddressSection').style.display = 'none';
+        document.getElementById('useDefaultAddressFlag').value = 'true';
+    });
+
+    // Toggle between default and new address
+    document.getElementById('useDefaultAddress').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('defaultAddressSection').style.display = 'block';
+            document.getElementById('newAddressSection').style.display = 'none';
+            document.getElementById('useDefaultAddressFlag').value = 'true';
+        }
+    });
+
+    document.getElementById('useNewAddress').addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('defaultAddressSection').style.display = 'none';
+            document.getElementById('newAddressSection').style.display = 'block';
+            document.getElementById('useDefaultAddressFlag').value = 'false';
+        }
+    });
+
+    // Before form submit, set the hidden fields with the correct address
+    document.querySelector('form').addEventListener('submit', function(e) {
+        var useDefault = document.getElementById('useDefaultAddressFlag').value === 'true';
+        
+        if (useDefault) {
+            document.getElementById('submittedStreet').value = defaultStreetValue;
+            document.getElementById('submittedSuburb').value = defaultSuburbValue;
+            document.getElementById('submittedCity').value = defaultCityValue;
+            document.getElementById('submittedPostalCode').value = defaultPostalCodeValue;
+        } else {
+            document.getElementById('submittedStreet').value = document.getElementById('newStreet').value;
+            document.getElementById('submittedSuburb').value = document.getElementById('newSuburb').value;
+            document.getElementById('submittedCity').value = document.getElementById('newCity').value;
+            document.getElementById('submittedPostalCode').value = document.getElementById('newPostalCode').value;
+        }
+    });
+
+    // Copy tracking number from success message
+    document.getElementById('copySuccessBtn')?.addEventListener('click', function() {
+        var trackingNumber = this.getAttribute('data-tracking');
+        if (trackingNumber && trackingNumber !== 'Unknown') {
+            navigator.clipboard.writeText(trackingNumber);
+            var originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-check"></i> Copied!';
+            setTimeout(function() {
+                document.getElementById('copySuccessBtn').innerHTML = originalText;
+            }, 2000);
+        }
+    });
+
+    // "Create Another" button – shows the form again and clears it
+    document.getElementById('createAnotherBtn')?.addEventListener('click', function() {
+        var formContainer = document.getElementById('createFormContainer');
+        if (formContainer) {
+            formContainer.style.display = 'block';
+            // Reset the form
+            document.querySelector('form').reset();
+            // Reset hidden fields
+            document.getElementById('submittedStreet').value = '';
+            document.getElementById('submittedSuburb').value = '';
+            document.getElementById('submittedCity').value = '';
+            document.getElementById('submittedPostalCode').value = '';
+            document.getElementById('customerId').selectedIndex = 0;
+            document.querySelector('select[name="courierId"]').selectedIndex = 0;
+            document.getElementById('recipientName').value = '';
+            document.getElementById('recipientPhone').value = '';
+            document.getElementById('recipientEmail').value = '';
+            document.getElementById('defaultStreet').value = '';
+            document.getElementById('defaultSuburb').value = '';
+            document.getElementById('defaultCity').value = '';
+            document.getElementById('defaultPostalCode').value = '';
+            document.getElementById('useDefaultAddress').checked = true;
+            document.getElementById('useNewAddress').checked = false;
+            document.getElementById('defaultAddressSection').style.display = 'block';
+            document.getElementById('newAddressSection').style.display = 'none';
+            document.getElementById('useDefaultAddressFlag').value = 'true';
+            document.querySelector('input[name="requestedDate"]').value = '';
+            document.querySelector('select[name="requestedWindow"]').selectedIndex = 0;
+            document.querySelector('select[name="deliveryItemCategory"]').selectedIndex = 0;
+            document.querySelector('textarea[name="specialInstructions"]').value = '';
+            // Scroll to form
+            formContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+</script>

@@ -1,0 +1,221 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@ViewData["Title"] - LMD Tracker</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="top-nav-container">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button id="backButton" class="back-btn" style="display: none;">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <a href="/" class="logo">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>LMD Tracker</span>
+                </a>
+            </div>
+            
+            <div class="top-right">
+                @if (!string.IsNullOrEmpty(Context.Session.GetString("UserRole")))
+                {
+                    <a href="/Account/Profile" style="text-decoration: none; color: inherit;">
+                        <div class="user-info">
+                            <i class="fas fa-user-circle"></i>
+                            <div class="user-details">
+                                <span class="user-name">@Context.Session.GetString("UserName")</span>
+                                <span class="user-role">@Context.Session.GetString("UserRole")</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <a href="/Account/Login" class="login-link">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Sign In</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Display TempData messages -->
+           @*  @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            } *@
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+            }
+            @if (TempData["WarningMessage"] != null)
+            {
+                <div class="alert alert-warning">@TempData["WarningMessage"]</div>
+            }
+            @if (TempData["InfoMessage"] != null)
+            {
+                <div class="alert alert-info">@TempData["InfoMessage"]</div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        @if (!string.IsNullOrEmpty(Context.Session.GetString("UserRole")))
+        {
+            @if (Context.Session.GetString("UserRole") == "Courier")
+            {
+                <a href="/Courier/Index" class="nav-item">
+                    <i class="fas fa-tachometer-alt nav-icon"></i>
+                    <span>Dashboard</span>
+                </a>
+            }
+            @if (Context.Session.GetString("UserRole") == "Merchant")
+            {
+                <a href="/Merchant/Index" class="nav-item">
+                    <i class="fas fa-tachometer-alt  nav-icon"></i>
+                    <span>Dashboard</span>
+                </a>
+            }
+            <a href="/Tracking/Track" class="nav-item">
+                <i class="fas fa-map-marker-alt nav-icon"></i>
+                <span>Track</span>
+            </a>
+            <a href="/Delivery/Index" class="nav-item">
+                <i class="fas fa-box nav-icon"></i>
+                <span>Deliveries</span>
+            </a>
+            <a href="/Notification/Index" class="nav-item" id="notifications-link">
+                <i class="fas fa-bell nav-icon"></i>
+                <span>Notifications</span>
+                <span id="unreadBadge" class="unread-badge" style="display: none;">0</span>
+            </a>
+            <a href="/Account/Profile" class="nav-item">
+                <i class="fas fa-user nav-icon"></i>
+                <span>Profile</span>
+            </a>
+        }
+        else
+        {
+            <a href="/Account/Login" class="nav-item">
+                <i class="fas fa-sign-in-alt nav-icon"></i>
+                <span>Sign In</span>
+            </a>
+            <a href="/Tracking/Track" class="nav-item">
+                <i class="fas fa-map-marker-alt nav-icon"></i>
+                <span>Track</span>
+            </a>
+        }
+    </nav>
+
+    <!-- Sound element for notifications -->
+    <audio id="notificationSound" preload="auto" style="display: none;">
+        <source src="~/sounds/notification.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="~/js/site.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+        // Back button functionality
+        const backBtn = document.getElementById('backButton');
+        const currentPath = window.location.pathname;
+        const homePaths = ['/', '/Home', '/Home/Index'];
+        
+        if (backBtn && !homePaths.includes(currentPath)) {
+            backBtn.style.display = 'flex';
+            backBtn.addEventListener('click', function() {
+                window.history.back();
+            });
+        }
+
+        // Highlight active bottom navigation item
+        document.querySelectorAll('.nav-item').forEach(item => {
+            const itemPath = item.getAttribute('href').toLowerCase();
+            if (currentPath.toLowerCase() === itemPath || (itemPath !== '/' && currentPath.toLowerCase().startsWith(itemPath))) {
+                item.classList.add('active');
+            }
+        });
+    </script>
+    <script>
+        let originalTitle = document.title;
+
+        async function updateUnreadCount() {
+            const badge = document.getElementById('unreadBadge');
+            if (!badge) return;
+
+            let previousCount = parseInt(badge.innerText) || 0;
+
+            try {
+                const response = await fetch('/Notification/GetUnreadCount');
+                const count = await response.json();
+
+                if (count > 0) {
+                    badge.style.display = 'flex';
+                    badge.innerText = count > 99 ? '99+' : count;
+
+                    // PLAY SOUND IF NEW NOTIFICATION ARRIVED
+                    if (count > previousCount && previousCount > 0) {
+                        const sound = document.getElementById('notificationSound');
+                        if (sound) {
+                            sound.currentTime = 0;
+                            sound.play().catch(e => console.log('Sound play blocked:', e));
+                        }
+                    }
+
+                    if (count > previousCount && previousCount > 0) {
+                        badge.classList.add('pulse');
+                        setTimeout(() => badge.classList.remove('pulse'), 4500);
+                    }
+
+                    const isOnNotificationsPage = window.location.pathname === '/Notification/Index';
+                    if (!isOnNotificationsPage) {
+                        document.title = `(${count}) ${originalTitle}`;
+                    }
+
+                } else {
+                    badge.style.display = 'none';
+                    document.title = originalTitle;
+                }
+            } catch (e) {
+                console.log('Could not fetch unread count');
+            }
+        }
+
+        // POLL FOR NEW NOTIFICATIONS EVERY 3 SECONDS
+        setInterval(function() {
+            updateUnreadCount();
+        }, 3000);
+
+        window.addEventListener('focus', function() {
+            if (document.getElementById('unreadBadge')?.style.display === 'none') {
+                document.title = originalTitle;
+            }
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                updateUnreadCount();
+            }
+        });
+
+        // Initial call
+        updateUnreadCount();
+    </script>
+</body>
+</html>

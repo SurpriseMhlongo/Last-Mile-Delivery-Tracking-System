@@ -1,0 +1,296 @@
+﻿@model IEnumerable<LastMileTrackingSystem.Models.Entities.Delivery>
+@{
+    ViewData["Title"] = "My Deliveries";
+    var userRole = ViewBag.UserRole;
+}
+
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 16px;
+        text-align: center;
+        border: 1px solid var(--grey-border);
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--teal);
+    }
+
+    .stat-label {
+        font-size: 0.7rem;
+        color: var(--grey-text);
+    }
+
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .filter-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .filter-btn {
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-decoration: none;
+        background: var(--grey-bg);
+        color: #1F2937;
+        border: 1px solid var(--grey-border);
+    }
+
+    .filter-btn.active {
+        background: var(--teal);
+        color: white;
+        border-color: var(--teal);
+    }
+
+    .search-box {
+        display: flex;
+        gap: 8px;
+    }
+
+    .search-input {
+        padding: 8px 12px;
+        border: 1px solid var(--grey-border);
+        border-radius: 30px;
+        font-size: 0.75rem;
+        width: 180px;
+    }
+
+    .search-btn {
+        padding: 8px 16px;
+        background: var(--teal);
+        color: white;
+        border: none;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        cursor: pointer;
+    }
+
+    .delivery-card {
+        background: white;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 12px;
+        border: 1px solid var(--grey-border);
+        transition: box-shadow 0.2s;
+    }
+
+    .delivery-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .delivery-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .tracking-number {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #1F2937;
+    }
+
+    .delivery-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 12px;
+        font-size: 0.8rem;
+        color: var(--grey-text);
+    }
+
+    .delivery-details span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .delivery-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--grey-border);
+    }
+
+    .track-link {
+        color: var(--teal);
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+
+    .track-link:hover {
+        text-decoration: underline;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--grey-text);
+    }
+
+    @@media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .stat-number {
+            font-size: 1.2rem;
+        }
+        .filter-bar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .search-box {
+            justify-content: stretch;
+        }
+        .search-input {
+            flex: 1;
+        }
+        .delivery-header {
+            flex-direction: column;
+        }
+        .delivery-details {
+            flex-direction: column;
+            gap: 6px;
+        }
+    }
+</style>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">@ViewBag.TotalCount</div>
+        <div class="stat-label">Total Deliveries</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@ViewBag.ActiveCount</div>
+        <div class="stat-label">Active</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@ViewBag.DeliveredCount</div>
+        <div class="stat-label">Delivered</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-list"></i> @(userRole == "Customer" ? "My Deliveries" : (userRole == "Merchant" ? "All Deliveries" : "My Delivery History"))
+    </div>
+
+       <div class="filter-bar">
+        <div class="filter-buttons">
+            <a href="/Delivery/Index?status=all&search=@ViewBag.CurrentSearch" class="filter-btn @(ViewBag.CurrentStatus == "all" ? "active" : "")">All</a>
+            <a href="/Delivery/Index?status=pending&search=@ViewBag.CurrentSearch" class="filter-btn @(ViewBag.CurrentStatus == "pending" ? "active" : "")">Pending</a>
+            <a href="/Delivery/Index?status=picked_up&search=@ViewBag.CurrentSearch" class="filter-btn @(ViewBag.CurrentStatus == "picked_up" ? "active" : "")">Picked Up</a>
+            <a href="/Delivery/Index?status=on_route&search=@ViewBag.CurrentSearch" class="filter-btn @(ViewBag.CurrentStatus == "on_route" ? "active" : "")">On Route</a>
+            <a href="/Delivery/Index?status=delivered&search=@ViewBag.CurrentSearch" class="filter-btn @(ViewBag.CurrentStatus == "delivered" ? "active" : "")">Delivered</a>
+        </div>
+    
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <!-- PRINT BUTTON -->
+            <button id="printReportBtn" class="btn-secondary" style="padding: 8px 16px; border-radius: 30px; border: 1px solid var(--grey-border); background: white; cursor: pointer;">
+                <i class="fas fa-print"></i> Print Report
+            </button>
+        
+            <form method="get" action="/Delivery/Index" class="search-box">
+                <input type="hidden" name="status" value="@ViewBag.CurrentStatus" />
+                <input type="text" name="search" class="search-input" placeholder="Tracking # or recipient" value="@ViewBag.CurrentSearch" />
+                <button type="submit" class="search-btn"><i class="fas fa-search"></i> Search</button>
+            </form>
+        </div>
+    </div>
+    @if (Model != null && Model.Any())
+    {
+        foreach (var delivery in Model)
+        {
+            <div class="delivery-card">
+                <div class="delivery-header">
+                    <div class="tracking-number">@delivery.TrackingNumber</div>
+                    <div class="status-badge status-@delivery.JourneyStatus">@delivery.JourneyStatus</div>
+                </div>
+                <div class="delivery-details">
+                    <span><i class="fas fa-user"></i> @delivery.RecipientNames</span>
+                    <span><i class="fas fa-map-marker-alt"></i> @delivery.DropOffStreet, @delivery.DropOffCity</span>
+                    <span><i class="fas fa-calendar"></i> @(delivery.OrderPlacedDate?.ToString("dd MMM yyyy") ?? "--")</span>
+                    @if (delivery.JourneyStatus == "delivered" && delivery.CompletedDate.HasValue)
+                    {
+                        <span><i class="fas fa-check-circle"></i> Delivered on @delivery.CompletedDate.Value.ToString("dd MMM yyyy")</span>
+                    }
+                    @if (delivery.JourneyStatus == "on_route" && delivery.Eta.HasValue)
+                    {
+                        <span><i class="fas fa-clock"></i> ETA: @delivery.Eta.Value.ToString("hh:mm tt")</span>
+                    }
+                </div>
+                <div class="delivery-footer">
+                    <a href="/Tracking/Track?number=@delivery.TrackingNumber" class="track-link">
+                        <i class="fas fa-map-marked-alt"></i> Track Delivery
+                    </a>
+                    @if (userRole == "Merchant" && (delivery.JourneyStatus == "pending" || delivery.JourneyStatus == "picked_up"))
+                    {
+                        <span style="font-size: 0.7rem; color: var(--grey-text);">
+                            <i class="fas fa-truck"></i> Courier: @(delivery.AssignedCourier?.FirstName ?? "Not assigned")
+                        </span>
+                    }
+                    @if (userRole == "Courier" && delivery.JourneyStatus == "delivered")
+                    {
+                        <span style="font-size: 0.7rem; color: var(--teal);">
+                            <i class="fas fa-check"></i> Completed
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="fas fa-box-open" style="font-size: 48px; margin-bottom: 12px; opacity: 0.5;"></i>
+            <p>No deliveries found.</p>
+            @if (userRole == "Merchant")
+            {
+                <a href="/Merchant/Create" class="btn btn-primary" style="margin-top: 16px; width: auto;">Create Your First Delivery</a>
+            }
+        </div>
+    }
+</div>
+@section Scripts {
+    <script>
+      
+        // Print report button
+        const printBtn = document.getElementById('printReportBtn');
+        if (printBtn) {
+            printBtn.addEventListener('click', function() {
+                const currentStatus = '@ViewBag.CurrentStatus';
+                const currentSearch = '@ViewBag.CurrentSearch';
+                window.open(`/Delivery/PrintReport?status=${currentStatus}&search=${currentSearch}`, '_blank');
+            });
+        }
+    </script>
+}
