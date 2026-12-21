@@ -2,6 +2,12 @@
 
 A web-based honours project prototype exploring how independent retailers and smaller delivery operators can improve delivery visibility through browser-based tracking and coordinated delivery workflows.
 
+## Live demonstration
+
+**[Open the live Azure application](https://lastmiletrackingsystem20260810080918-d3aeafhfgrbrc5a6.southafricanorth-01.azurewebsites.net/Tracking/Track?number=LMD-20261221-023)**
+
+The link opens a demonstration tracking record. Availability and tracking data depend on the live Azure deployment and its current database state. Please treat the demonstration record as sample data, not a real customer shipment.
+
 ## Project overview
 
 The system was developed as part of an Information Systems honours research project using a Design Science Research approach with three iterative development cycles. It brings together customer, merchant and courier workflows in one web application.
@@ -21,6 +27,7 @@ The system was developed as part of an Information Systems honours research proj
 - SQL Server
 - Leaflet.js and OpenStreetMap
 - HTML, CSS, JavaScript and Bootstrap
+- Microsoft Azure App Service (live demonstration hosting)
 
 ## Research and design context
 
@@ -28,7 +35,7 @@ The project investigates practical last-mile delivery challenges and the use of 
 
 ## Repository status
 
-This repository has been created as the public project home. The cleaned source-code package is being prepared for upload. Until the source files are committed, this README describes the project scope and technology rather than providing a runnable application.
+This repository is the public project home. The live application is hosted separately on Microsoft Azure. The source-code repository is being prepared for publication; until all application source files are committed, this repository may not yet contain everything required to reproduce the live deployment.
 
 ## Academic integrity and data protection
 
@@ -36,4 +43,4 @@ The public repository should contain only code and documentation that may be sha
 
 ## Running the application
 
-Setup instructions will be added with the source files. A local SQL Server configuration and appropriate sample data will be required. No production deployment or security audit is claimed.
+Local setup instructions will be completed alongside the source files. A local SQL Server configuration and appropriate sample data will be required. The live Azure demonstration is separate from local setup. No production security audit or production-readiness claim is made.
